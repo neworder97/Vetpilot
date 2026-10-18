@@ -7,7 +7,7 @@ struct LabworkView: View {
     @State private var provider = "All"
 
     private var results: [LabTestEntry] {
-        LabworkCatalog.search(query, provider: LabProvider(rawValue: provider))
+        LabworkCatalog.search(query, provider: LabProvider(rawValue: provider), nicknames: workspace.labNicknames)
     }
 
     var body: some View {
@@ -39,7 +39,7 @@ struct LabworkView: View {
                                     LabTestDetail(test: test)
                                 } label: {
                                     VStack(alignment: .leading, spacing: 5) {
-                                        Text(test.name).font(.headline)
+                                        Text(workspace.labNickname(test).isEmpty ? test.name : workspace.labNickname(test)).font(.headline)
                                         Text("\(test.code) • \(test.species)")
                                             .font(.caption).foregroundStyle(.secondary)
                                         Text(test.available ? test.amount : "Unavailable — do not submit")
@@ -64,7 +64,7 @@ struct LabworkView: View {
             }
             .sheet(item:$openedTest){ test in NavigationStack { LabTestDetail(test:test).toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){openedTest=nil}}} } }
             .navigationTitle("Labwork")
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Test, code, specimen or tube")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Test, nickname, code or specimen")
         }
     }
 }
@@ -72,6 +72,7 @@ struct LabworkView: View {
 private struct LabTestDetail: View {
     @EnvironmentObject private var workspace:WorkspaceStore
     let test: LabTestEntry
+    @State private var nickname=""
 
     var body: some View {
         Form {
@@ -85,6 +86,14 @@ private struct LabTestDetail: View {
                 }
                 WorkspaceFavorite(target:.lab(test))
                 Text(test.purpose)
+            }
+            Section("Clinic nickname") {
+                TextField("Your clinic’s name for this test", text:$nickname)
+                    .accessibilityIdentifier("labwork.nickname")
+                Button("Save nickname") { workspace.saveLabNickname(nickname,for:test) }
+                    .accessibilityIdentifier("labwork.saveNickname")
+                Text("Searchable in Labwork and VetPilot search. Saved on this device; does not sync between devices. Clear and save to remove.").font(.caption).foregroundStyle(.secondary)
+                Text(workspace.labNicknameStatus).font(.caption)
             }
             if !test.components.isEmpty {
                 Section("Tests included") {
@@ -120,7 +129,7 @@ private struct LabTestDetail: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .onAppear { workspace.viewed(.lab(test)) }
+        .onAppear { nickname=workspace.labNickname(test);workspace.viewed(.lab(test)) }
         .navigationTitle(test.code)
         .navigationBarTitleDisplayMode(.inline)
     }

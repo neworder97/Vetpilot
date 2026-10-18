@@ -37,6 +37,17 @@ enum WorkspaceMerge {
 extension VetPilotAccount: WorkspaceSyncAccount {}
 
 @MainActor final class WorkspaceStore: ObservableObject {
+    @Published private(set) var labNicknames:[String:String]=[:]
+    @Published private(set) var labNicknameStatus=""
+    private var labNicknameKey:String { "vetpilot."+(owner?.uuidString.lowercased() ?? "guest")+".lab-nicknames.v1" }
+    func labNickname(_ test:LabTestEntry)->String { labNicknames[test.id] ?? test.nickname }
+    @discardableResult func saveLabNickname(_ value:String, for test:LabTestEntry)->Bool {
+        let text=value.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard text.count<=120 else {labNicknameStatus="Use at most 120 characters.";return false}
+        var next=labNicknames;next[test.id]=text
+        UserDefaults.standard.set(next,forKey:labNicknameKey)
+        labNicknames=next;labNicknameStatus="Nickname saved on this device.";return true
+    }
     @Published private(set) var state=WorkspaceState()
     @Published private(set) var recent:[WorkspaceTarget]=[]
     @Published var request:WorkspaceRequest?
@@ -49,7 +60,7 @@ extension VetPilotAccount: WorkspaceSyncAccount {}
     var records:[WorkspaceRecord] { state.items }
     init() { load() }
     func switchAccount(_ id:UUID?) { guard id != owner else{return};generation += 1;owner=id;busy=false;syncAgain=false;request=nil;load() }
-    private func load() { loaded=false;state=WorkspaceState();recent=[];do { if let data=UserDefaults.standard.data(forKey:key) { state=try JSONDecoder().decode(WorkspaceState.self,from:data);try validate(state) };if let data=UserDefaults.standard.data(forKey:key+".recent") { recent=Array((try JSONDecoder().decode([WorkspaceTarget].self,from:data)).prefix(20)) };loaded=true;status=owner == nil ? "Quick access saved on this device" : "Quick access sync pending" } catch { status="Saved quick access needs recovery; original data has not been overwritten." } }
+    private func load() { labNicknames=UserDefaults.standard.dictionary(forKey:labNicknameKey) as? [String:String] ?? [:];labNicknameStatus="";loaded=false;state=WorkspaceState();recent=[];do { if let data=UserDefaults.standard.data(forKey:key) { state=try JSONDecoder().decode(WorkspaceState.self,from:data);try validate(state) };if let data=UserDefaults.standard.data(forKey:key+".recent") { recent=Array((try JSONDecoder().decode([WorkspaceTarget].self,from:data)).prefix(20)) };loaded=true;status=owner == nil ? "Quick access saved on this device" : "Quick access sync pending" } catch { status="Saved quick access needs recovery; original data has not been overwritten." } }
     private func validate(_ value:WorkspaceState) throws {
         func invalid() -> ClinicFileError { .invalid("Invalid quick access data. Existing data is preserved.") }
         guard value.version>=0,value.items.count<=3000,value.baseline.count<=3000,Set(value.items.map(\.id)).count==value.items.count,Set(value.baseline.map(\.id)).count==value.baseline.count,try JSONEncoder().encode(value).count<=4_000_000 else { throw invalid() }

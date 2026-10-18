@@ -12,11 +12,11 @@ STAGING=$(mktemp -d)
 trap 'rm -rf "$STAGING"' EXIT
 mkdir "$STAGING/Payload"
 ditto "$APP" "$STAGING/Payload/$(basename "$APP")"
-ditto -c -k --keepParent "$STAGING/Payload" ReleaseArtifacts/VetPilot-0.9.1-Signulous.ipa
+ditto -c -k --keepParent "$STAGING/Payload" ReleaseArtifacts/VetPilot-0.9.2-Signulous.ipa
 python3 - <<'PYTHON'
 from pathlib import Path
 import hashlib,json,os,plistlib,zipfile
-r=Path('ReleaseArtifacts');ipa=r/'VetPilot-0.9.1-Signulous.ipa'
+r=Path('ReleaseArtifacts');ipa=r/'VetPilot-0.9.2-Signulous.ipa'
 with zipfile.ZipFile(ipa) as z:
     assert z.testzip() is None
     infofiles=[n for n in z.namelist() if n.startswith('Payload/') and n.count('/')==2 and n.endswith('.app/Info.plist')]
@@ -25,8 +25,8 @@ with zipfile.ZipFile(ipa) as z:
     assert info['CFBundleIdentifier']=='com.ferguson.vetpilot'
     assert info['CFBundleDisplayName']=='VetPilot'
     assert info['CFBundleName']=='VetPilot'
-    assert info['CFBundleShortVersionString']=='0.9.1', ('version',info['CFBundleShortVersionString'])
-    assert info['CFBundleVersion']=='33', ('build',info['CFBundleVersion'])
+    assert info['CFBundleShortVersionString']=='0.9.2', ('version',info['CFBundleShortVersionString'])
+    assert info['CFBundleVersion']=='34', ('build',info['CFBundleVersion'])
     assert 'iPhoneOS' in info['CFBundleSupportedPlatforms']
     assert 'fetch' in info.get('UIBackgroundModes', [])
     assert 'com.ferguson.vetpilot.collection-refresh' in info.get('BGTaskSchedulerPermittedIdentifiers', [])
@@ -52,7 +52,7 @@ manifest={'source_commit':os.environ['GITHUB_SHA'],'workflow_run':os.environ['GI
  'logo_source_sha256':hashlib.sha256(logo).hexdigest(),
  'signing':'Unsigned device build; Signulous or another authorized signing service is required before installation.',
  'gates':['independent numeric and rendered oracles','extracted-core Swift tests including PNA nutrition vectors','iOS unit and UI simulator tests','iphoneos Release compile','website logo assets and preserved source artwork checks','arm64 and IPA structure'],
- 'limitations':['Source comparison and regression checks do not establish clinical clearance for every patient, product or medication regimen.','Four ambiguous or unsupported presets remain blocked; source-limited entries require an individualized plan.','My Clinic replaces the X-ray tab. User-created/imported content requires clinical review; signed-in My Clinic collections sync across devices, while exported files are copies.','Labwork contains 42 selected entries (29 IDEXX and 13 MSU), not complete provider directories.','Physical iPhone microphone, call interruptions, on-device speech/translation language assets and clinical performance require device validation.','Email Auth and note storage target the configured Supabase project; confirmation email delivery and physical cross-device login need user verification. Scribe was replaced with a labeled cytology image library; no recording or transcription UI is offered.','Nutrition uses the PNA calculator method checked 2026-09-23, not a universal nutrition prescription. Unsupported low BCS and below-floor calorie results require an individualized plan.']}
+ 'limitations':['Source comparison and regression checks do not establish clinical clearance for every patient, product or medication regimen.','Four ambiguous or unsupported presets remain blocked; source-limited entries require an individualized plan.','My Clinic replaces the X-ray tab. User-created/imported content requires clinical review; signed-in My Clinic collections sync across devices, while exported files are copies.','Labwork contains 53 selected entries (40 IDEXX and 13 MSU), not complete provider directories.','Physical iPhone microphone, call interruptions, on-device speech/translation language assets and clinical performance require device validation.','Email Auth and note storage target the configured Supabase project; confirmation email delivery and physical cross-device login need user verification. Scribe was replaced with a labeled cytology image library; no recording or transcription UI is offered.','Nutrition uses the PNA calculator method checked 2026-09-23, not a universal nutrition prescription. Unsupported low BCS and below-floor calorie results require an individualized plan.']}
 (r/'VetPilot-release-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print(json.dumps(manifest,indent=2))
 PYTHON

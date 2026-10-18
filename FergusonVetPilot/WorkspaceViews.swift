@@ -17,7 +17,10 @@ struct WorkspaceQuickBar: View {
     private var entries:[WorkspaceTarget] {
         var result=MedicationFormulations.organized.map{WorkspaceTarget.medication($0)}
         result += medications.definitions.map{WorkspaceTarget.medication($0.asMedication)}
-        result += LabworkCatalog.tests.map{WorkspaceTarget.lab($0)}
+        result += LabworkCatalog.tests.map { test in
+            let nickname=workspace.labNickname(test)
+            return WorkspaceTarget(kind:"Lab",id:test.id,title:nickname.isEmpty ? test.name : nickname+" · "+test.name,detail:[test.code,test.purpose,test.specimen,test.provider,nickname].joined(separator:" "))
+        }
         result += ClinicalData.breeds.map{WorkspaceTarget.breed($0)}
         result += clinic.items.map{WorkspaceTarget.clinic($0,kind:"My Clinic")}
         result += cytology.items.map{WorkspaceTarget.clinic($0,kind:"Cytology")}

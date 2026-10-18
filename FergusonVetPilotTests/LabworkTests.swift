@@ -29,15 +29,15 @@ final class LabworkTests: XCTestCase {
     }
 
     func testCatalogIntegrityAndOfficialSources() {
-        XCTAssertEqual(LabworkCatalog.tests.count, 42)
-        XCTAssertEqual(Set(LabworkCatalog.tests.map(\.id)).count, 42)
-        XCTAssertEqual(LabworkCatalog.tests.filter { $0.provider == "IDEXX" }.count, 29)
+        XCTAssertEqual(LabworkCatalog.tests.count, 53)
+        XCTAssertEqual(Set(LabworkCatalog.tests.map(\.id)).count, 53)
+        XCTAssertEqual(LabworkCatalog.tests.filter { $0.provider == "IDEXX" }.count, 40)
         XCTAssertEqual(LabworkCatalog.tests.filter { $0.provider == "MSU" }.count, 13)
         for test in LabworkCatalog.tests {
             XCTAssertFalse(test.amount.isEmpty)
             XCTAssertFalse(test.purpose.isEmpty)
             XCTAssertEqual(URL(string: test.source)?.scheme, "https")
-            XCTAssertTrue(["www.idexx.com", "cvm.msu.edu", "vdl.msu.edu"].contains(URL(string: test.source)?.host ?? ""))
+            XCTAssertTrue(["www.vetconnectplus.com", "www.idexx.com", "cvm.msu.edu", "vdl.msu.edu"].contains(URL(string: test.source)?.host ?? ""))
         }
     }
 
