@@ -96,6 +96,42 @@ final class FergusonVetPilotUITests: XCTestCase {
         XCTAssertEqual(amount.label, "2 mL serum + 1 mL EDTA whole blood")
     }
 
+    func testLabNicknameCanBeSavedSearchedReloadedAndCleared() throws {
+        let alias="Clinic CBC Demo"
+        func searchFor(_ text:String) {
+            let search=app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout:5));search.tap()
+            let old=search.value as? String ?? ""
+            if !old.isEmpty {search.typeText(String(repeating:XCUIKeyboardKey.delete.rawValue,count:old.count))}
+            search.typeText(text)
+            if app.keyboards.buttons["Search"].exists {app.keyboards.buttons["Search"].tap()}
+        }
+        func editNickname(_ text:String) {
+            let edit=app.buttons["labwork.editNickname"]
+            XCTAssertTrue(edit.waitForExistence(timeout:5));edit.tap()
+            let field=app.textFields["labwork.nickname"]
+            XCTAssertTrue(field.waitForExistence(timeout:5));field.tap()
+            let old=field.value as? String ?? ""
+            if !old.isEmpty {field.typeText(String(repeating:XCUIKeyboardKey.delete.rawValue,count:old.count))}
+            if !text.isEmpty {field.typeText(text)}
+            app.buttons["labwork.saveNickname"].tap()
+            XCTAssertTrue(app.buttons["labwork.editNickname"].waitForExistence(timeout:5))
+        }
+        selectTab("Labwork");searchFor("375")
+        let row=app.buttons["labwork.test.IDEXX-375"]
+        XCTAssertTrue(row.waitForExistence(timeout:5));row.tap();editNickname(alias)
+        app.navigationBars.buttons["Labwork"].tap();searchFor(alias)
+        XCTAssertTrue(row.waitForExistence(timeout:5))
+        app.terminate();app.launch()
+        XCTAssertTrue(app.staticTexts["Automatic dose calculator"].waitForExistence(timeout:8))
+        selectTab("Labwork");searchFor(alias)
+        XCTAssertTrue(row.waitForExistence(timeout:5));row.tap();editNickname("")
+        app.navigationBars.buttons["Labwork"].tap()
+        let absent=XCTNSPredicateExpectation(predicate:NSPredicate(format:"exists == false"),object:row)
+        XCTAssertEqual(XCTWaiter.wait(for:[absent],timeout:5),.completed)
+        searchFor("375");XCTAssertTrue(row.waitForExistence(timeout:5))
+    }
+
     func testNutritionOversizedInputDoesNotCrash() throws {
         app.tabBars.buttons["Nutrition"].tap()
         app.segmentedControls.buttons["kg"].tap()

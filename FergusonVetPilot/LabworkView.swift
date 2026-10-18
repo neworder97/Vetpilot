@@ -73,6 +73,7 @@ private struct LabTestDetail: View {
     @EnvironmentObject private var workspace:WorkspaceStore
     let test: LabTestEntry
     @State private var nickname=""
+    @State private var editingNickname=false
 
     var body: some View {
         Form {
@@ -86,14 +87,6 @@ private struct LabTestDetail: View {
                 }
                 WorkspaceFavorite(target:.lab(test))
                 Text(test.purpose)
-            }
-            Section("Clinic nickname") {
-                TextField("Your clinic’s name for this test", text:$nickname)
-                    .accessibilityIdentifier("labwork.nickname")
-                Button("Save nickname") { workspace.saveLabNickname(nickname,for:test) }
-                    .accessibilityIdentifier("labwork.saveNickname")
-                Text("Searchable in Labwork and VetPilot search. Saved on this device; does not sync between devices. Clear and save to remove.").font(.caption).foregroundStyle(.secondary)
-                Text(workspace.labNicknameStatus).font(.caption)
             }
             if !test.components.isEmpty {
                 Section("Tests included") {
@@ -130,6 +123,28 @@ private struct LabTestDetail: View {
             }
         }
         .onAppear { nickname=workspace.labNickname(test);workspace.viewed(.lab(test)) }
+        .toolbar {
+            ToolbarItem(placement:.topBarTrailing) {
+                Button("Nickname") { nickname=workspace.labNickname(test);editingNickname=true }
+                    .accessibilityIdentifier("labwork.editNickname")
+            }
+        }
+        .sheet(isPresented:$editingNickname) {
+            NavigationStack {
+                Form {
+            Section("Clinic nickname") {
+                TextField("Your clinic’s name for this test", text:$nickname)
+                    .accessibilityIdentifier("labwork.nickname")
+                Button("Save nickname") { if workspace.saveLabNickname(nickname,for:test) { editingNickname=false } }
+                    .accessibilityIdentifier("labwork.saveNickname")
+                Text("Searchable in Labwork and VetPilot search. Saved on this device; does not sync between devices. Clear and save to remove.").font(.caption).foregroundStyle(.secondary)
+                Text(workspace.labNicknameStatus).font(.caption)
+            }
+                }
+                .navigationTitle("Clinic nickname")
+                .toolbar { ToolbarItem(placement:.cancellationAction) { Button("Cancel") { editingNickname=false } } }
+            }
+        }
         .navigationTitle(test.code)
         .navigationBarTitleDisplayMode(.inline)
     }
