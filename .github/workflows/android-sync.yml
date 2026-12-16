@@ -1,0 +1,33 @@
+name: Android connected beta
+on:
+  push:
+    branches: [feature/android-synced-beta-092]
+    paths: ['AndroidSync/**', '.github/workflows/android-sync.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and package
+        working-directory: AndroidSync
+        run: |
+          set -eu
+          B="$ANDROID_HOME/build-tools/35.0.0"
+          J="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir -p res/drawable classes dex output
+          base64 -d icon.b64 > res/drawable/icon.png
+          "$B/aapt2" compile --dir res -o res.zip
+          "$B/aapt2" link -I "$J" --manifest AndroidManifest.xml -o base.apk res.zip
+          javac --release 11 -classpath "$J" -d classes MainActivity.java
+          "$B/d8" --lib "$J" --min-api 29 --output dex classes/org/vetpilotapp/mobile/*.class
+          zip -j base.apk dex/classes.dex
+          "$B/zipalign" -f 4 base.apk output/aligned.apk
+          "$B/aapt" dump badging output/aligned.apk | head -20
+          cp "$B/lib/apksigner.jar" output/
+          sha256sum output/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-unsigned
+          path: AndroidSync/output/
