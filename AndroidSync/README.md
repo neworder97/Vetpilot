@@ -1,0 +1,1 @@
+Connected Android beta for VetPilot. Requires Android 10+, a current System WebView and internet. Uses the public workspace at https://vetpilotapp.org/ and its account sync. Install separately from the offline 0.5 client. Build with android-sync.yml and sign the aligned APK offline with the release key. Never commit signing material.
