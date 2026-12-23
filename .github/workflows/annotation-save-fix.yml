@@ -1,7 +1,7 @@
 name: VetPilot Clinic Overrides Regression Release
 on:
   push:
-    branches: [fix/cytology-annotation-save, feature/medication-clinic-overrides]
+    branches: [fix/cytology-annotation-save, feature/medication-clinic-overrides, release/vetpilot-094]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
         run: psql -h localhost -U postgres -d postgres -f Backend/tests/workspace-database.sql
   ios-validation:
     needs: backend-validation
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
@@ -76,11 +76,11 @@ jobs:
       - name: Package unsigned Signulous IPA after validation
         run: |
           bash Scripts/package_validated_ipa.sh
-          git archive --format=zip --output=ReleaseArtifacts/VetPilot-0.9.3-Build35-Source.zip "$GITHUB_SHA"
+          git archive --format=zip --output=ReleaseArtifacts/VetPilot-0.9.4-Build36-Source.zip "$GITHUB_SHA"
       - name: Save unsigned IPA and release manifest
         uses: actions/upload-artifact@v4
         with:
-          name: VetPilot-0.9.3-Build35-IPA
+          name: VetPilot-0.9.4-Build36-IPA
           path: ReleaseArtifacts/
           if-no-files-found: error
       - name: Save validation evidence
