@@ -35,7 +35,7 @@ jobs:
         run: psql -h localhost -U postgres -d postgres -f Backend/tests/workspace-database.sql
   ios-validation:
     needs: backend-validation
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
