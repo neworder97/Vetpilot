@@ -49,10 +49,14 @@ final class FergusonVetPilotUITests: XCTestCase {
         app.buttons["Done"].tap()
         selectTab("Bloodwork Learn")
         let blood = app.webViews.firstMatch
-        XCTAssertTrue(blood.buttons["Dog"].waitForExistence(timeout: 10))
-        XCTAssertTrue(blood.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "RBC")).firstMatch.waitForExistence(timeout: 10))
-        blood.buttons["Cat"].tap()
-        XCTAssertTrue(blood.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "7.12–11.46")).firstMatch.waitForExistence(timeout: 10))
+        let dog = blood.switches["Dog"]
+        let cat = blood.switches["Cat"]
+        XCTAssertTrue(dog.waitForExistence(timeout: 20))
+        let dogRange = blood.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "5.84–8.95")).firstMatch
+        XCTAssertTrue(dogRange.waitForExistence(timeout: 10))
+        cat.tap()
+        let catRange = blood.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "7.12–11.46")).firstMatch
+        XCTAssertTrue(catRange.waitForExistence(timeout: 20))
     }
 
     func testLabworkSearchAndPreparation() throws {
