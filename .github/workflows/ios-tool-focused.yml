@@ -1,0 +1,22 @@
+name: Verify repaired iOS tools
+on:
+  push:
+    branches: [validation/ios-tools-build37]
+permissions:
+  contents: read
+jobs:
+  tools:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+      - name: Exercise actual offline WebKit and iOS navigation
+        run: bash ValidationPrepared/run_annotation_validation.sh tools
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VetPilot-Tool-Fix-Evidence
+          path: ValidationResults/
