@@ -1,7 +1,7 @@
 name: VetPilot Clinic Overrides Regression Release
 on:
   push:
-    branches: [fix/cytology-annotation-save, feature/medication-clinic-overrides, release/vetpilot-094]
+    branches: [fix/cytology-annotation-save, feature/medication-clinic-overrides, release/vetpilot-094-lab-scroll]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
         run: psql -h localhost -U postgres -d postgres -f Backend/tests/workspace-database.sql
   ios-validation:
     needs: backend-validation
-    runs-on: macos-15-intel
+    runs-on: macos-26
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +60,7 @@ jobs:
                   assert key.startswith('sb_publishable_'), 'Expected a publishable client key'
               pathlib.Path('FergusonVetPilot/VetPilotCloud.json').write_text(json.dumps({'url':url,'publishableKey':key}))
           PYTHON
-      - run: brew install xcodegen
+      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
       - name: Simulator unit and UI tests
         run: bash ValidationPrepared/run_annotation_validation.sh
       - name: Compile physical-device app

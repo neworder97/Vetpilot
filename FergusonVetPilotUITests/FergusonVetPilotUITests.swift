@@ -56,6 +56,17 @@ final class FergusonVetPilotUITests: XCTestCase {
         XCTAssertTrue(preparation.label.contains("30–60"))
     }
 
+    // Form rows are recycled offscreen. Large flicks can skip the target entirely.
+    private func revealLabRow(_ row: XCUIElement) {
+        for _ in 0..<16 {
+            if row.exists && row.isHittable { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.72))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.56))
+            start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
+        }
+        XCTAssertTrue(row.exists && row.isHittable)
+    }
+
     func testIDEXXSendOutSearchSpecimensAndWellnessComponents() throws {
         selectTab("Labwork")
         let search = app.searchFields.firstMatch
@@ -70,10 +81,10 @@ final class FergusonVetPilotUITests: XCTestCase {
         canineBNP.tap()
 
         let amount = app.staticTexts["labwork.amount"]
-        for _ in 0..<6 where !amount.isHittable { app.swipeUp() }
+        revealLabRow(amount)
         XCTAssertEqual(amount.label, "1 mL separated EDTA plasma")
         let preparation = app.staticTexts["labwork.preparation"]
-        for _ in 0..<6 where !preparation.isHittable { app.swipeUp() }
+        revealLabRow(preparation)
         XCTAssertTrue(preparation.label.contains("Do not clot"))
 
         app.navigationBars.buttons["Labwork"].tap()
@@ -89,10 +100,10 @@ final class FergusonVetPilotUITests: XCTestCase {
         youngWellness.tap()
 
         let components = app.staticTexts["labwork.components"]
-        for _ in 0..<6 where !components.isHittable { app.swipeUp() }
+        revealLabRow(components)
         XCTAssertTrue(components.label.contains("Chem 10"))
         XCTAssertTrue(components.label.contains("CBC-Select"))
-        for _ in 0..<6 where !amount.isHittable { app.swipeUp() }
+        revealLabRow(amount)
         XCTAssertEqual(amount.label, "2 mL serum + 1 mL EDTA whole blood")
     }
 
