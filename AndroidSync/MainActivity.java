@@ -10,6 +10,13 @@ import android.print.*;
 import java.io.*;
 public class MainActivity extends Activity {
  static final String HOME="https://vetpilotapp.org/";
+ PermissionRequest camera;
+ boolean allowed(PermissionRequest r){return "https".equals(r.getOrigin().getScheme()) && "vetpilotapp.org".equals(r.getOrigin().getHost()) && (r.getOrigin().getPort()==-1||r.getOrigin().getPort()==443) && local(web.getUrl()) && java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE);}
+ public void onRequestPermissionsResult(int n,String[] permissions,int[] results){
+  super.onRequestPermissionsResult(n,permissions,results);
+  if(n==10&&camera!=null){PermissionRequest r=camera;camera=null;
+   if(results.length>0&&results[0]==0&&allowed(r))r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});else r.deny();}
+ }
  WebView web, paper;
  ValueCallback<Uri[]> pick;
  byte[] pending;
@@ -36,6 +43,12 @@ public class MainActivity extends Activity {
    }
   });
   web.setWebChromeClient(new WebChromeClient(){
+   public void onPermissionRequest(PermissionRequest r){
+    if(!allowed(r)||camera!=null){r.deny();return;}
+    if(checkSelfPermission(android.Manifest.permission.CAMERA)==0)r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+    else{camera=r;requestPermissions(new String[]{android.Manifest.permission.CAMERA},10);}
+   }
+   public void onPermissionRequestCanceled(PermissionRequest r){if(camera==r)camera=null;}
    public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> c,FileChooserParams p){
     if(!local(w.getUrl()))return false;if(pick!=null)pick.onReceiveValue(null);pick=c;
     try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),1);}catch(Exception e){pick=null;c.onReceiveValue(null);}return true;
