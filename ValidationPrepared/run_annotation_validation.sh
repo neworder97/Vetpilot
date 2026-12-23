@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prepared, NOT executed in the Linux audit environment. No IPA is published.
 set -euo pipefail
-case "${1:-all}" in all|labs|clinic|core) ;; *) echo "Unknown simulator suite" >&2; exit 2;; esac
+case "${1:-all}" in all|labs|clinic|core|tools) ;; *) echo "Unknown simulator suite" >&2; exit 2;; esac
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 [[ "$(uname -s)" == "Darwin" ]] || { echo "Requires a Mac with Xcode and iOS Simulator." >&2; exit 2; }
@@ -36,6 +36,10 @@ xcrun simctl addmedia "$SIM" "$FIXTURE"
 xcodebuild -version | tee "$OUT/xcode-version.txt"
 xcrun simctl getenv "$SIM" HOME > "$OUT/simulator-home.txt"
 test ! -e "$OUT/Tests.xcresult" || { echo 'Use a clean ValidationResults directory before rerunning.' >&2; exit 2; }
+# Exercise the actual bundled WebKit documents and navigation before release.
+if [[ "${1:-all}" == all || "${1:-all}" == tools ]]; then
+xcodebuild test -project FergusonVetPilot.xcodeproj -scheme FergusonVetPilot -destination "platform=iOS Simulator,id=$SIM" -parallel-testing-enabled NO -only-testing:FergusonVetPilotTests/ClinicWebToolTests -only-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testNewToolsOpenAndRender -resultBundlePath "$OUT/ToolTests.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$OUT/xcodebuild-tools.log"
+fi
 # Run the changed lab screens first; the remaining commands still cover every test.
 if [[ "${1:-all}" == all || "${1:-all}" == labs ]]; then
 xcodebuild test -project FergusonVetPilot.xcodeproj -scheme FergusonVetPilot -destination "platform=iOS Simulator,id=$SIM" -parallel-testing-enabled NO -only-testing:FergusonVetPilotTests/LabworkTests -only-testing:FergusonVetPilotTests/LabNicknameTests -only-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testLabworkSearchAndPreparation -only-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testIDEXXSendOutSearchSpecimensAndWellnessComponents -only-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testLabNicknameCanBeSavedSearchedReloadedAndCleared -resultBundlePath "$OUT/LabTests.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$OUT/xcodebuild-labs.log"
@@ -46,6 +50,6 @@ if [[ "${1:-all}" == all || "${1:-all}" == clinic ]]; then
 xcodebuild test -project FergusonVetPilot.xcodeproj -scheme FergusonVetPilot -destination "platform=iOS Simulator,id=$SIM" -parallel-testing-enabled NO -only-testing:FergusonVetPilotTests/CytologyAnnotationSaveTests -only-testing:FergusonVetPilotTests/AnnotationSyncTests -only-testing:FergusonVetPilotTests/ClinicOverrideTests -only-testing:FergusonVetPilotUITests/ClinicOverrideUITests -resultBundlePath "$OUT/ScribeTests.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$OUT/xcodebuild-scribe.log"
 fi
 if [[ "${1:-all}" == all || "${1:-all}" == core ]]; then
-xcodebuild test -project FergusonVetPilot.xcodeproj -scheme FergusonVetPilot   -destination "platform=iOS Simulator,id=$SIM" -parallel-testing-enabled NO   -skip-testing:FergusonVetPilotTests/CytologyAnnotationSaveTests -skip-testing:FergusonVetPilotTests/AnnotationSyncTests -skip-testing:FergusonVetPilotTests/ClinicOverrideTests -skip-testing:FergusonVetPilotUITests/ClinicOverrideUITests -skip-testing:FergusonVetPilotTests/LabworkTests -skip-testing:FergusonVetPilotTests/LabNicknameTests -skip-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testLabworkSearchAndPreparation -skip-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testIDEXXSendOutSearchSpecimensAndWellnessComponents -skip-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testLabNicknameCanBeSavedSearchedReloadedAndCleared -resultBundlePath "$OUT/Tests.xcresult" CODE_SIGNING_ALLOWED=NO   2>&1 | tee "$OUT/xcodebuild-end-to-end.log"
+xcodebuild test -project FergusonVetPilot.xcodeproj -scheme FergusonVetPilot   -destination "platform=iOS Simulator,id=$SIM" -parallel-testing-enabled NO   -skip-testing:FergusonVetPilotTests/ClinicWebToolTests -skip-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testNewToolsOpenAndRender -skip-testing:FergusonVetPilotTests/CytologyAnnotationSaveTests -skip-testing:FergusonVetPilotTests/AnnotationSyncTests -skip-testing:FergusonVetPilotTests/ClinicOverrideTests -skip-testing:FergusonVetPilotUITests/ClinicOverrideUITests -skip-testing:FergusonVetPilotTests/LabworkTests -skip-testing:FergusonVetPilotTests/LabNicknameTests -skip-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testLabworkSearchAndPreparation -skip-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testIDEXXSendOutSearchSpecimensAndWellnessComponents -skip-testing:FergusonVetPilotUITests/FergusonVetPilotUITests/testLabNicknameCanBeSavedSearchedReloadedAndCleared -resultBundlePath "$OUT/Tests.xcresult" CODE_SIGNING_ALLOWED=NO   2>&1 | tee "$OUT/xcodebuild-end-to-end.log"
 fi
 echo "Completed simulator suite: ${1:-all}. Inspect xcresult for failures, skips, and attachments."

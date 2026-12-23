@@ -26,12 +26,14 @@ with zipfile.ZipFile(ipa) as z:
     assert info['CFBundleDisplayName']=='VetPilot'
     assert info['CFBundleName']=='VetPilot'
     assert info['CFBundleShortVersionString']=='0.9.4', ('version',info['CFBundleShortVersionString'])
-    assert info['CFBundleVersion']=='36', ('build',info['CFBundleVersion'])
+    assert info['CFBundleVersion']=='37', ('build',info['CFBundleVersion'])
     assert 'iPhoneOS' in info['CFBundleSupportedPlatforms']
     assert 'fetch' in info.get('UIBackgroundModes', [])
     assert 'com.ferguson.vetpilot.collection-refresh' in info.get('BGTaskSchedulerPermittedIdentifiers', [])
     app_root=infofiles[0].rsplit('/',1)[0]+'/'
     assert z.getinfo(app_root+info['CFBundleExecutable']).file_size>0
+    for name in ['VetPilotPillCounter.html','VetPilotBloodwork.html']:
+        assert z.read(app_root+name)==Path('FergusonVetPilot/Resources',name).read_bytes(), name
     logo=Path('FergusonVetPilot/Resources/VetPilotStethoscope.png').read_bytes()
     assert z.read(app_root+'VetPilotStethoscope.png')==logo
     assert z.read(app_root+'Assets.car')!=Path('PreservedOriginalBundleResources/Assets.car').read_bytes(), 'Old logo assets were restored'

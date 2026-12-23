@@ -40,6 +40,21 @@ final class FergusonVetPilotUITests: XCTestCase {
         }
     }
 
+    func testNewToolsOpenAndRender() throws {
+        app.buttons["Pill Counter"].tap()
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(web.waitForExistence(timeout: 10))
+        XCTAssertTrue(web.buttons["Live camera"].waitForExistence(timeout: 10))
+        XCTAssertTrue(web.buttons["Choose photo"].exists)
+        app.buttons["Done"].tap()
+        selectTab("Bloodwork Learn")
+        let blood = app.webViews.firstMatch
+        XCTAssertTrue(blood.buttons["Dog"].waitForExistence(timeout: 10))
+        XCTAssertTrue(blood.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "RBC")).firstMatch.waitForExistence(timeout: 10))
+        blood.buttons["Cat"].tap()
+        XCTAssertTrue(blood.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "7.12–11.46")).firstMatch.waitForExistence(timeout: 10))
+    }
+
     func testLabworkSearchAndPreparation() throws {
         selectTab("Labwork")
         let search = app.searchFields.firstMatch

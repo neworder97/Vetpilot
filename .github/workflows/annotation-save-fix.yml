@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [labs, clinic, core]
+        suite: [tools, labs, clinic, core]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -123,11 +123,11 @@ jobs:
       - name: Package unsigned Signulous IPA candidate
         run: |
           VALIDATION_MODE="Device build complete; simulator gates pending" bash Scripts/package_validated_ipa.sh
-          git archive --format=zip --output=ReleaseArtifacts/VetPilot-0.9.4-Build36-Source.zip "$GITHUB_SHA"
+          git archive --format=zip --output=ReleaseArtifacts/VetPilot-0.9.4-Build37-Source.zip "$GITHUB_SHA"
       - name: Save unsigned IPA and release manifest
         uses: actions/upload-artifact@v4
         with:
-          name: VetPilot-0.9.4-Build36-Candidate
+          name: VetPilot-0.9.4-Build37-Candidate
           path: ReleaseArtifacts/
           if-no-files-found: error
   verified-release:
@@ -136,7 +136,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: VetPilot-0.9.4-Build36-Candidate
+          name: VetPilot-0.9.4-Build37-Candidate
           path: ReleaseArtifacts
       - name: Attest successful simulator gates
         run: |
@@ -150,6 +150,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: VetPilot-0.9.4-Build36-IPA
+          name: VetPilot-0.9.4-Build37-IPA
           path: ReleaseArtifacts/
           if-no-files-found: error
