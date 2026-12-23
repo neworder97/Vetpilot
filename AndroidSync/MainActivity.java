@@ -30,6 +30,14 @@ public class MainActivity extends Activity {
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebViewClient(new WebViewClient(){
+   public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
+    // Use the bundled guide for this release; newer website references remain available.
+    if(r.getMethod().equals("GET") && r.getUrl().toString().equals(HOME+"learn/blood.html?v=66")){
+     try{return new WebResourceResponse("text/html","UTF-8",getAssets().open("blood.html"));}
+     catch(IOException unavailable){return null;}
+    }
+    return null;
+   }
    public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
     String u=r.getUrl().toString();if(local(u))return false;
     if(r.isForMainFrame()&&(u.startsWith("https://")||u.startsWith("mailto:")||u.startsWith("sms:")))outside(u);return true;
