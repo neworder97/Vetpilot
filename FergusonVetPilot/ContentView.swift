@@ -139,6 +139,8 @@ private struct ClinicWebTool: UIViewRepresentable {
         view.uiDelegate = context.coordinator
         if page == "pills" {
             view.loadHTMLString(Self.counterHTML, baseURL: URL(string: "https://vetpilotapp.org/learn/"))
+        } else if page == "blood" {
+            view.loadHTMLString(Self.bloodReference, baseURL: URL(string: "https://vetpilotapp.org/learn/"))
         } else {
             view.load(URLRequest(url: URL(string: "https://vetpilotapp.org/learn/\(page).html")!))
         }
@@ -268,5 +270,88 @@ $('save').onclick=()=>{let p=document.createElement('div'),img=new Image(),a=doc
 window.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if(has)draw()}});
 </script></html>
 
+"""#
+}
+
+private extension ClinicWebTool {
+    static let bloodReference = #"""
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bloodwork Learn</title><style>*{box-sizing:border-box}body{margin:0;background:#f2f6fb;font:16px/1.5 system-ui,sans-serif;color:#142f50}main{max-width:940px;margin:auto;padding:16px}h1,h2,p{margin:0 0 10px}h1{font-size:26px;letter-spacing:-.7px}h2{font-size:19px}button,input,select,.btn{font:inherit;min-height:44px;border:1px solid #bdcede;border-radius:10px;background:white;color:#154e92;padding:9px 14px;max-width:100%;min-width:0}button,.btn{font-weight:650;cursor:pointer}button[aria-pressed=true],.primary{color:white;background:#1454a3;border-color:#1454a3}button:disabled{opacity:.5;cursor:default}a{color:#1454a3}small,.muted{color:#4a647c;font-size:14px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.card{background:white;border:1px solid #dae5f0;border-radius:14px;padding:16px;margin:12px 0}.warning{border-left:4px solid #bd7411;background:#fff5df;color:#704109;padding:10px 12px;border-radius:6px;font-size:14px}.tag{font-size:12px;font-weight:750;letter-spacing:1px;color:#126663;text-transform:uppercase}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px}label{font-size:14px;font-weight:600}input,select{display:block;font-size:16px;width:100%;margin-top:4px;color:#142f50}summary{cursor:pointer;font-weight:650;padding:8px 0}[hidden]{display:none!important}button:focus-visible,.btn:focus-within{outline:3px solid #198577}strong{font-weight:700}@media(max-width:500px){main{padding:10px}.card{padding:12px}button,.btn{font-size:14px;padding:9px 10px}}
+</style>
+<style>
+nav{position:sticky;top:0;background:#f2f6fb;padding:6px 0;z-index:1}
+nav .row{margin:4px 0;gap:5px}
+nav button{flex:1;padding:7px 4px;font-size:14px}
+article.card{margin:8px 0}
+article h2{font-size:17px;margin:0}
+.unit{font-size:14px;color:#48617a;font-weight:500;white-space:nowrap}
+.band{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:4px;text-align:center;font-variant-numeric:tabular-nums;margin:9px 0 2px}
+.band div{padding:7px 0;border-radius:8px;background:#e6efff;color:#17467e;font-weight:700;font-size:clamp(14px,4vw,18px)}
+.band div:nth-child(2){background:#def5ed;color:#115746}
+.band div:last-child{background:#fff0dc;color:#834105}
+.band span{display:block;font-size:13px;font-weight:550}
+summary{font-size:14px;color:#1454a3}
+details p{font-size:15px}
+</style>
+<main><span class="tag">Quick reference</span><h1>Bloodwork Learn</h1>
+<p class="muted">Cornell reference intervals. Both endpoints count as normal. Labs and analyzers vary, so use the ranges and units on your patient’s report.</p>
+<nav aria-label="Reference filters">
+<div class="row" role="group" aria-label="Species"><button id="dog" aria-pressed="true">Dog</button><button id="cat" aria-pressed="false">Cat</button></div>
+<div class="row" role="group" aria-label="Panel"><button id="all" aria-pressed="true">All tests</button><button id="cbc" aria-pressed="false">CBC</button><button id="chem" aria-pressed="false">Chemistry</button></div>
+</nav>
+<div id="list"></div>
+<p class="warning">A normal result alone does not rule out disease. Low and high describe the range, not how serious a condition is. Review the full panel and clinical signs with a veterinarian.</p>
+<details class="card"><summary>Reference sources</summary>Cornell: <a href="https://www.vet.cornell.edu/animal-health-diagnostic-center/laboratories/clinical-pathology/reference-intervals/hematology-advia-2120" target="_blank" rel="noopener">Hematology (Advia 2120)</a> · <a href="https://www.vet.cornell.edu/animal-health-diagnostic-center/laboratories/clinical-pathology/reference-intervals/chemistry-cobas" target="_blank" rel="noopener">Serum chemistry (Cobas)</a> · <a href="https://eclinpath.com/chemistry/chemistry-quick-guide/" target="_blank" rel="noopener">eClinPath</a></details></main>
+<script type="module">
+export const tests=[
+['HCT','Hematocrit','%',41,58,31,48,'Share of blood volume occupied by red cells.','Anemia or dilution. Check reticulocytes and recent fluids.','Dehydration can concentrate blood. Persistent elevation can reflect excess red cells.'],
+['RBC','Red blood cells','million/µL',5.7,8.5,6.9,10.1,'Number of circulating red cells.','Loss, destruction or reduced production of red cells.','Often concentration from fluid loss. Compare with hematocrit and protein.'],
+['Hgb','Hemoglobin','g/dL',14.1,20.1,10.9,15.7,'Oxygen-carrying protein in red cells.','May indicate anemia and reduced oxygen-carrying capacity.','May reflect dehydration. Check sample quality if it disagrees with HCT.'],
+['WBC','White blood cells','thousand/µL',5.7,14.2,5.1,16.2,'Total immune cell count. Check the differential to see which cells changed.','Severe inflammation or decreased marrow production can reduce the count.','Inflammation, stress or steroid effects can raise it. This alone does not prove infection.'],
+['NEU','Neutrophils','thousand/µL',2.7,9.4,2.3,11.6,'White cells that respond quickly to inflammation. Use absolute counts.','Consumption during severe inflammation or reduced production.','Inflammation or stress. Look for bands and toxic changes on a smear.'],
+['PLT','Platelets','thousand/µL',186,545,195,624,'Cell fragments that help stop bleeding.','Check the smear for clumps, especially in cats. A true decrease can increase bleeding risk.','Can be a reaction to inflammation or iron deficiency.'],
+['GLU','Glucose','mg/dL',68,104,71,182,'Blood sugar at collection.','Insulin excess, severe illness or delayed sample separation. Weakness or seizures need urgent assessment.','Stress, especially in cats, or diabetes. Review persistence, clinical signs and urine glucose.'],
+['BUN','Blood urea nitrogen','mg/dL',9,26,17,35,'Nitrogen waste from protein breakdown.','Reduced protein intake, dilution or decreased liver production.','Dehydration, reduced filtration or gastrointestinal bleeding. Compare with creatinine and urine concentration.'],
+['CREA','Creatinine','mg/dL',.6,1.4,.8,2.1,'Muscle waste cleared by the kidneys.','Low muscle mass can lower this value and mask reduced filtration.','Reduced filtration, dehydration or urinary obstruction. Check hydration, urine findings and trends.'],
+['ALT','Alanine aminotransferase','U/L',17,95,28,109,'An enzyme associated with liver cell injury. It does not measure liver function directly.','Usually of little significance by itself.','Can reflect liver cell injury. Review other enzymes, bilirubin and medications.'],
+['ALP','Alkaline phosphatase','U/L',7,115,11,49,'An enzyme associated with bile flow and bone activity.','Usually of little significance alone.','Reduced bile flow, growing bone or steroid effects in dogs. Even modest increases can matter in cats.'],
+['TP','Total protein','g/dL',5.5,7.2,6.6,8.4,'Albumin plus globulins in serum.','Protein loss, decreased synthesis or dilution.','Dehydration or increased globulins. Check albumin and globulins separately.'],
+['ALB','Albumin','g/dL',3.2,4.1,3.2,4.3,'Liver-made protein that helps keep fluid inside vessels.','Loss through kidneys or gut, inflammation or impaired liver synthesis.','Most often reflects water loss.'],
+['Na','Sodium','mEq/L',143,150,149,158,'Reflects water balance relative to sodium.','Excess water relative to sodium or sodium loss. Review fluids and GI losses.','Water deficit or excess sodium. Review water access and losses.'],
+['K','Potassium','mEq/L',4.1,5.4,3.8,5.5,'Supports normal muscle and cardiac electrical activity.','Urinary or GI losses can cause weakness.','Reduced urinary excretion or obstruction; check for sample artifacts. Marked changes can affect heart rhythm.'],
+['Ca','Total calcium','mg/dL',9.4,11.1,9,11.3,'Includes calcium bound to protein and free calcium.','Low albumin can reduce total calcium even when ionized calcium is normal.','Can occur with malignancy or parathyroid disease. Confirm with ionized calcium.'],
+['PHOS','Phosphorus / phosphate','mg/dL',2.7,5.4,2.6,5.5,'A mineral involved in cell energy and bone.','Can follow insulin treatment or refeeding.','Reduced kidney clearance or growth in young animals. Interpret with age and calcium.']
+];
+export function reference(row,species){
+ const i=species==='cat'?5:3;
+ const lo=row[i],hi=row[i+1];
+ return ['< '+lo,lo+'–'+hi,'> '+hi];
+}
+
+const $=id=>document.getElementById(id);
+let species='dog',panel='all';
+function render(){
+ const list=$('list');list.replaceChildren();
+ for(const [key,title,rows] of [['cbc','Complete blood count',tests.slice(0,6)],['chem','Serum chemistry',tests.slice(6)]]){
+  if(panel!=='all'&&key!==panel)continue;
+  const heading=document.createElement('h2');
+  heading.className='tag';heading.textContent=(species==='dog'?'Dog':'Cat')+' · '+title;list.append(heading);
+  for(const row of rows){
+   const [code,name,unit,,,,,purpose,low,high]=row;
+   const [a,b,c]=reference(row,species);
+   const card=document.createElement('article');card.className='card';
+   card.innerHTML=`<h2>${code} · ${name} <span class="unit">(${unit})</span></h2>
+    <div class="band"><div><span>Low</span>${a}</div><div><span>Normal</span>${b}</div><div><span>High</span>${c}</div></div>
+    <details><summary>What does ${code} mean?</summary><p>${purpose}</p><p><strong>Low:</strong> ${low}</p><p><strong>High:</strong> ${high}</p></details>`;
+   list.append(card)
+  }
+ }
+}
+for(const group of [['dog','cat'],['all','cbc','chem']])for(const id of group)$(id).onclick=()=>{
+ if(group[0]==='dog')species=id;else panel=id;
+ for(const key of group)$(key).setAttribute('aria-pressed',String(key===id));
+ render();window.scrollTo(0,0)
+};
+render()
+</script></html>
 """#
 }
