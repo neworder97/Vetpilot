@@ -36,7 +36,11 @@ jobs:
   ios-validation:
     needs: backend-validation
     runs-on: macos-15-intel
-    timeout-minutes: 55
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [labs, clinic, core]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,7 +66,50 @@ jobs:
           PYTHON
       - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
       - name: Simulator unit and UI tests
-        run: bash ValidationPrepared/run_annotation_validation.sh
+        run: bash ValidationPrepared/run_annotation_validation.sh "${{ matrix.suite }}"
+      - name: Save validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: VetPilot-Validation-${{ matrix.suite }}
+          path: |
+            ValidationResults/
+            ValidationArithmetic/evidence/
+            ValidationArithmetic/candidate-independent-numeric-audit.json
+            ValidationArithmetic/candidate-rendered-oracle.json
+
+  ios-device-build:
+    needs: backend-validation
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Independent arithmetic and extracted-core regression gate
+        run: python3 ValidationArithmetic/run_local_audit.py
+      - name: Configure optional cloud connection
+        env:
+          CLOUD_URL: ${{ vars.VETPILOT_SUPABASE_URL }}
+          CLOUD_KEY: ${{ vars.VETPILOT_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          python3 - <<'PYTHON'
+          import json,os,pathlib,base64
+          url=os.environ.get('CLOUD_URL','');key=os.environ.get('CLOUD_KEY','')
+          if url and key:
+              assert not key.startswith('sb_secret_'), 'Use the public client key, never a secret key'
+              if key.count('.') == 2:
+                  role=json.loads(base64.urlsafe_b64decode(key.split('.')[1]+'===' )).get('role')
+                  assert role=='anon', 'Only anon-role client JWT keys may be bundled'
+              else:
+                  assert key.startswith('sb_publishable_'), 'Expected a publishable client key'
+              pathlib.Path('FergusonVetPilot/VetPilotCloud.json').write_text(json.dumps({'url':url,'publishableKey':key}))
+          PYTHON
+      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+      - name: Generate device project
+        run: |
+          mkdir -p ValidationResults
+          xcodegen generate
       - name: Compile physical-device app
         run: |
           set -o pipefail
@@ -73,24 +120,36 @@ jobs:
           test -n "$APP"
           bash Scripts/restore_original_bundle_resources.sh "$APP" --website-logo
           cmp PreservedOriginalBundleResources/VetPilotLogoSource.jpg "$APP/VetPilotLogoSource.jpg"
-      - name: Package unsigned Signulous IPA after validation
+      - name: Package unsigned Signulous IPA candidate
         run: |
-          bash Scripts/package_validated_ipa.sh
+          VALIDATION_MODE="Device build complete; simulator gates pending" bash Scripts/package_validated_ipa.sh
           git archive --format=zip --output=ReleaseArtifacts/VetPilot-0.9.4-Build36-Source.zip "$GITHUB_SHA"
       - name: Save unsigned IPA and release manifest
         uses: actions/upload-artifact@v4
         with:
+          name: VetPilot-0.9.4-Build36-Candidate
+          path: ReleaseArtifacts/
+          if-no-files-found: error
+  verified-release:
+    needs: [ios-validation, ios-device-build]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VetPilot-0.9.4-Build36-Candidate
+          path: ReleaseArtifacts
+      - name: Attest successful simulator gates
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          p=pathlib.Path('ReleaseArtifacts/VetPilot-release-manifest.json')
+          m=json.loads(p.read_text())
+          m['validation_mode']='Full validation in this workflow run'
+          m['gates'].append('iOS unit and UI simulator tests')
+          p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
           name: VetPilot-0.9.4-Build36-IPA
           path: ReleaseArtifacts/
           if-no-files-found: error
-      - name: Save validation evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: VetPilot-Annotation-Save-Evidence
-          path: |
-            ValidationResults/
-            ValidationArithmetic/evidence/
-            ValidationArithmetic/candidate-independent-numeric-audit.json
-            ValidationArithmetic/candidate-rendered-oracle.json
-

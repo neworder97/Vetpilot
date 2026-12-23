@@ -51,8 +51,10 @@ manifest={'source_commit':os.environ['GITHUB_SHA'],'workflow_run':os.environ['GI
  'logo':'Website Lucide stethoscope, cyan on navy',
  'logo_source_sha256':hashlib.sha256(logo).hexdigest(),
  'signing':'Unsigned device build; Signulous or another authorized signing service is required before installation.',
- 'gates':['independent numeric and rendered oracles','extracted-core Swift tests including PNA nutrition vectors','iOS unit and UI simulator tests','iphoneos Release compile','website logo assets and preserved source artwork checks','arm64 and IPA structure'],
+ 'gates':['independent numeric and rendered oracles','extracted-core Swift tests including PNA nutrition vectors','iphoneos Release compile','website logo assets and preserved source artwork checks','arm64 and IPA structure'],
  'limitations':['Source comparison and regression checks do not establish clinical clearance for every patient, product or medication regimen.','Four ambiguous or unsupported presets remain blocked; source-limited entries require an individualized plan.','My Clinic replaces the X-ray tab. User-created/imported content requires clinical review; signed-in My Clinic collections sync across devices, while exported files are copies.','Labwork contains 53 selected entries (40 IDEXX and 13 MSU), not complete provider directories.','Physical iPhone microphone, call interruptions, on-device speech/translation language assets and clinical performance require device validation.','Email Auth and note storage target the configured Supabase project; confirmation email delivery and physical cross-device login need user verification. Scribe was replaced with a labeled cytology image library; no recording or transcription UI is offered.','Nutrition uses the PNA calculator method checked 2026-09-23, not a universal nutrition prescription. Unsupported low BCS and below-floor calorie results require an individualized plan.']}
+if not manifest['validation_mode'].endswith('simulator gates pending'):
+    manifest['gates'].append('iOS unit and UI simulator tests')
 (r/'VetPilot-release-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print(json.dumps(manifest,indent=2))
 PYTHON
