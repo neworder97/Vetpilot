@@ -76,11 +76,11 @@ jobs:
       - name: Package unsigned Signulous IPA after validation
         run: |
           bash Scripts/package_validated_ipa.sh
-          git archive --format=zip --output=ReleaseArtifacts/VetPilot-0.9.2-Build34-Source.zip "$GITHUB_SHA"
+          git archive --format=zip --output=ReleaseArtifacts/VetPilot-0.9.3-Build35-Source.zip "$GITHUB_SHA"
       - name: Save unsigned IPA and release manifest
         uses: actions/upload-artifact@v4
         with:
-          name: VetPilot-0.9.2-Build34-IPA
+          name: VetPilot-0.9.3-Build35-IPA
           path: ReleaseArtifacts/
           if-no-files-found: error
       - name: Save validation evidence

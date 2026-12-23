@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
@@ -8,12 +9,22 @@ struct ContentView: View {
     @EnvironmentObject private var account: VetPilotAccount
     private var clinicStore: ClinicStore { sync.clinic }
     private var cytology: ClinicStore { sync.cytology }
+    @State private var counting = false
     @State private var settings = false
 
     var body: some View {
         VStack(spacing: 0) {
             BrandHeader { settings = true }
             WorkspaceQuickBar(clinic: clinicStore, cytology: cytology, medications: sync.medications)
+            Button { counting = true } label: {
+                Label("Pill Counter", systemImage: "pills.fill").font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44)
+            }.foregroundStyle(AppTheme.blue).background(Color.blue.opacity(0.06))
+            .sheet(isPresented: $counting) {
+                NavigationStack {
+                    ClinicWebTool(page: "pills").navigationTitle("Pill Counter").navigationBarTitleDisplayMode(.inline)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { counting = false } } }
+                }
+            }
             TabView(selection: $tab) {
                 DoseView(customStore: sync.medications).id(account.userID)
                     .tag(0)
@@ -45,6 +56,8 @@ struct ContentView: View {
                     .tag(7).tabItem { Label("About", systemImage: "info.circle") }
                 NavigationStack { VetPilotSourcesView() }
                     .tag(8).tabItem { Label("Sources", systemImage: "books.vertical") }
+                ClinicWebTool(page: "blood")
+                    .tag(9).tabItem { Label("Bloodwork Learn", systemImage: "drop.fill") }
             }
         }
         .environmentObject(workspace)
@@ -96,4 +109,36 @@ private struct BrandHeader: View {
         .padding(.vertical, 10)
         .background(AppTheme.blue)
     }
+}
+
+private struct ClinicWebTool: UIViewRepresentable {
+    let page: String
+    class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            guard let url = navigationAction.request.url, url.scheme == "https" else { decisionHandler(.cancel); return }
+            if url.host == "vetpilotapp.org" && url.path.hasPrefix("/learn/") { decisionHandler(.allow); return }
+            if navigationAction.navigationType == .linkActivated { UIApplication.shared.open(url) }
+            decisionHandler(.cancel)
+        }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            let b = UIButton(type: .system)
+            b.setTitle("Check internet connection • Retry", for: .normal)
+            b.frame = webView.bounds
+            b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            b.addAction(UIAction { [weak b, weak webView] _ in b?.removeFromSuperview(); webView?.reload() }, for: .touchUpInside)
+            webView.addSubview(b)
+        }
+    }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
+        let view = WKWebView(frame: .zero, configuration: config)
+        view.navigationDelegate = context.coordinator
+        view.uiDelegate = context.coordinator
+        view.load(URLRequest(url: URL(string: "https://vetpilotapp.org/learn/\(page).html")!))
+        return view
+    }
+    func updateUIView(_ view: WKWebView, context: Context) {}
+    static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) { view.pauseAllMediaPlayback(); view.stopLoading() }
 }
